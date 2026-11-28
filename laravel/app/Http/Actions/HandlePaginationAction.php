@@ -4,9 +4,12 @@ namespace App\Http\Actions;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use ReflectionMethod;
+use ReflectionNamedType;
 
 class HandlePaginationAction
 {
@@ -163,14 +166,57 @@ class HandlePaginationAction
                     continue;
                 }
 
-                $relationName = explode(':', explode('.', $relation)[0])[0];
-
-                if (method_exists($model, $relationName)) {
+                if (self::isRelationChain($model, $relation)) {
                     $response->with($relation);
                 }
             }
         }
 
         return $response;
+    }
+
+    /**
+     * Every step of `unit.occupancies:id,started_at` must be a relation of the
+     * model reached by the step before it.
+     */
+    private static function isRelationChain(Model $model, string $relation): bool
+    {
+        $current = $model;
+
+        foreach (explode('.', $relation) as $segment) {
+            $name = explode(':', $segment)[0];
+
+            if (! self::isRelationMethod($current, $name)) {
+                return false;
+            }
+
+            // Calling a relation method builds the relation object; it runs
+            // no query and changes nothing.
+            $current = $current->{$name}()->getRelated();
+        }
+
+        return true;
+    }
+
+    /**
+     * A public method declaring a relation as its return type. method_exists()
+     * alone accepted any public method of the model: `relations=delete`
+     * reached the eager loader, which called it and answered 500.
+     */
+    private static function isRelationMethod(Model $model, string $name): bool
+    {
+        if ($name === '' || ! method_exists($model, $name)) {
+            return false;
+        }
+
+        $method = new ReflectionMethod($model, $name);
+        $type = $method->getReturnType();
+
+        return $method->isPublic()
+            && ! $method->isStatic()
+            && $method->getNumberOfRequiredParameters() === 0
+            && $type instanceof ReflectionNamedType
+            && ! $type->isBuiltin()
+            && is_a($type->getName(), Relation::class, true);
     }
 }

@@ -570,8 +570,12 @@ query string — `attributes`, `search`, `filters`, `filtersOr`, `filtersIn`,
 ```
 
 Os nomes de coluna vindos do cliente são validados contra o schema real da
-tabela, menos os `$hidden` do model. Uma página traz no máximo 100 linhas
-(RNF01); quem precisa de tudo pagina. O relatório de ocorrências tem contrato
+tabela, menos os `$hidden` do model, e os valores vão sempre como parâmetro da
+consulta, nunca concatenados no SQL. Em `relations`, cada passo da cadeia
+precisa ser um método que declara uma relação como retorno: antes bastava ser
+método público, e `relations=delete` respondia 500 (achado pelo
+`SecurityTest`). Uma página traz no máximo 100 linhas (RNF01); quem precisa de
+tudo pagina. O relatório de ocorrências tem contrato
 próprio, com exportação completa — ver "Relatórios — RF06".
 
 ## Autenticação — UC02 / RF02
