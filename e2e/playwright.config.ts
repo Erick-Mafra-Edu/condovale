@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { baseURL, frontBuildDir, laravelEnv, port } from './support/environment'
+import { baseURL, frontBuildDir, laravelEnv, phpBinary, port } from './support/environment'
 
 export default defineConfig({
   testDir: './tests',
@@ -28,7 +28,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: `php -S 127.0.0.1:${port} -t "${frontBuildDir}" router.php`,
+    command: `"${phpBinary()}" -S 127.0.0.1:${port} -t "${frontBuildDir}" router.php`,
     url: `${baseURL}/up`,
     env: { ...process.env, ...laravelEnv } as Record<string, string>,
     reuseExistingServer: false,

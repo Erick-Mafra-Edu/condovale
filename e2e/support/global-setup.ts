@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { frontBuildDir, laravelDir, laravelEnv } from './environment'
+import { frontBuildDir, laravelDir, laravelEnv, phpBinary } from './environment'
 
 /**
  * Starts every run from the same data: a fresh SQLite database with the
@@ -17,7 +17,7 @@ export default function globalSetup(): void {
 
   writeFileSync(laravelEnv.DB_DATABASE, '')
 
-  execFileSync('php', ['artisan', 'migrate:fresh', '--seed', '--force'], {
+  execFileSync(phpBinary(), ['artisan', 'migrate:fresh', '--seed', '--force'], {
     cwd: laravelDir,
     env: { ...process.env, ...laravelEnv },
     stdio: 'inherit',
