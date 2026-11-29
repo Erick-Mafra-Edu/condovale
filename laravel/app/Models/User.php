@@ -127,4 +127,19 @@ class User extends Authenticatable
     {
         return $this->isActive() && $this->can($useCase->value);
     }
+
+    /**
+     * Every use case the API grants this user, by the same check the routes
+     * apply. Role permissions and the ones granted to the person alone both
+     * count.
+     *
+     * @return list<string>
+     */
+    public function useCases(): array
+    {
+        return array_values(array_map(
+            static fn (UseCase $useCase) => $useCase->value,
+            array_filter(UseCase::cases(), fn (UseCase $useCase) => $this->hasUseCase($useCase)),
+        ));
+    }
 }
