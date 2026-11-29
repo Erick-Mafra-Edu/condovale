@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
 
@@ -184,14 +185,18 @@ class HandlePaginationAction
         $current = $model;
 
         foreach (explode('.', $relation) as $segment) {
-            $name = explode(':', $segment)[0];
+            $requested = explode(':', $segment)[0];
+            $declared = self::relationMethods($current);
+            $index = array_search($requested, $declared, true);
 
-            if (! self::isRelationMethod($current, $name)) {
+            if ($index === false) {
                 return false;
             }
 
-            // Calling a relation method builds the relation object; it runs
-            // no query and changes nothing.
+            // The name comes from the model's own list, never from the
+            // request. Calling a relation method builds the relation object;
+            // it runs no query and changes nothing.
+            $name = $declared[$index];
             $current = $current->{$name}()->getRelated();
         }
 
@@ -199,24 +204,36 @@ class HandlePaginationAction
     }
 
     /**
-     * A public method declaring a relation as its return type. method_exists()
-     * alone accepted any public method of the model: `relations=delete`
+     * The public methods of the model that declare a relation as their return
+     * type. method_exists() alone accepted any public method: `relations=delete`
      * reached the eager loader, which called it and answered 500.
+     *
+     * The list is read from the class, with no input from the request, so a
+     * requested name is only ever compared with it.
+     *
+     * @var array<class-string, list<string>>
      */
-    private static function isRelationMethod(Model $model, string $name): bool
+    private static array $relationMethods = [];
+
+    /**
+     * @return list<string>
+     */
+    private static function relationMethods(Model $model): array
     {
-        if ($name === '' || ! method_exists($model, $name)) {
-            return false;
-        }
+        return self::$relationMethods[$model::class] ??= array_values(array_map(
+            static fn (ReflectionMethod $method) => $method->getName(),
+            array_filter(
+                (new ReflectionClass($model))->getMethods(ReflectionMethod::IS_PUBLIC),
+                static function (ReflectionMethod $method): bool {
+                    $type = $method->getReturnType();
 
-        $method = new ReflectionMethod($model, $name);
-        $type = $method->getReturnType();
-
-        return $method->isPublic()
-            && ! $method->isStatic()
-            && $method->getNumberOfRequiredParameters() === 0
-            && $type instanceof ReflectionNamedType
-            && ! $type->isBuiltin()
-            && is_a($type->getName(), Relation::class, true);
+                    return ! $method->isStatic()
+                        && $method->getNumberOfRequiredParameters() === 0
+                        && $type instanceof ReflectionNamedType
+                        && ! $type->isBuiltin()
+                        && is_a($type->getName(), Relation::class, true);
+                },
+            ),
+        ));
     }
 }
