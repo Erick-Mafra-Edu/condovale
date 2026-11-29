@@ -1,9 +1,14 @@
 import { expect, type Page } from '@playwright/test'
 import { demoPassword } from './environment'
 
-/** Demo accounts from database/seeders/json/users.json. */
+/**
+ * Demo accounts from database/seeders/json/users.json. The login allows five
+ * attempts a minute per account, and the whole suite runs in about thirty
+ * seconds: spread the logins across accounts instead of reusing one.
+ */
 export const accounts = {
   resident: 'resident@gmail.com',
+  resident2: 'resident2@gmail.com',
   syndic: 'syndic@gmail.com',
   employee: 'employee@gmail.com',
   admin: 'admin@gmail.com',
