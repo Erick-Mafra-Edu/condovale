@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\CheckUseCase;
 use App\Http\Middleware\EnsureDeployToken;
 use App\Http\Middleware\EnsureUserBelongsToUnit;
@@ -34,6 +35,10 @@ return Application::configure(basePath: dirname(__DIR__))
             AddQueuedCookiesToResponse::class,
             StartSession::class,
         ]);
+
+        // Global, so the headers also reach the responses rendered from an
+        // exception (401, 404, 422).
+        $middleware->append(AddSecurityHeaders::class);
 
         $middleware->alias([
             'user.active' => EnsureUserIsActive::class,
