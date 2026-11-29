@@ -212,7 +212,8 @@ def conferir_rotas(base: str) -> list[str]:
     esperados = [
         ('/api/qualquer', 'GET', None, 404),
         ('/api/auth/session', 'GET', None, 201),
-        ('/up', 'GET', None, 200),
+        # JSON pelo MessageService, que responde 201 também em GET.
+        ('/up', 'GET', None, 201),
     ]
 
     for caminho, metodo, corpo, esperado in esperados:

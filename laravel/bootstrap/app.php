@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HealthController;
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\CheckUseCase;
 use App\Http\Middleware\EnsureDeployToken;
@@ -18,6 +19,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -25,7 +27,11 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up',
+        // Outside the web group: a health check opens no session and sets no
+        // cookie on every ping.
+        then: static function (): void {
+            Route::get('/up', [HealthController::class, 'show']);
+        },
     )
     ->withMiddleware(function (Middleware $middleware) {
         // A autenticação da API é por sessão em cookie HttpOnly (nenhum token

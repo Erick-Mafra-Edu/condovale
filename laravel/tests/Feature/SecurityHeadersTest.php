@@ -54,11 +54,19 @@ class SecurityHeadersTest extends TestCase
             ->assertHeaderMissing('Strict-Transport-Security');
     }
 
-    public function test_pagina_de_saude_continua_respondendo_sem_a_politica_de_json(): void
+    /**
+     * A página de saúde padrão do Laravel era HTML com script de CDN sem SRI;
+     * o ZAP apontou CSP ausente, SRI ausente e script de terceiro.
+     */
+    public function test_saude_responde_json_pelo_envelope_sem_sessao(): void
     {
-        $response = $this->get('/up')->assertOk();
+        $response = $this->get('/up')
+            ->assertStatus(201)
+            ->assertJson(['status' => true, 'data' => ['status' => 'up']]);
 
         $this->assertSecurityHeaders($response);
-        $response->assertHeaderMissing('Content-Security-Policy');
+        $response->assertHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+            ->assertCookieMissing(config('session.cookie'));
+        $this->assertStringNotContainsString('<script', $response->getContent());
     }
 }
