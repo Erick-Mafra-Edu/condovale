@@ -1,0 +1,13 @@
+{
+  "name": "condovale-e2e",
+  "private": true,
+  "description": "Testes E2E do CondoVale: interface de produção e API na mesma origem.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
