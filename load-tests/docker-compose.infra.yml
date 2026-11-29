@@ -40,6 +40,7 @@ services:
       LOG_CHANNEL: stderr
       LOG_LEVEL: warning
       DEPLOY_ENABLED: "false"
+      APACHE_KEEPALIVE: ${APACHE_KEEPALIVE:-On}
     depends_on:
       mysql:
         condition: service_healthy
