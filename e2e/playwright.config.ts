@@ -33,9 +33,9 @@ export default defineConfig({
     env: { ...process.env, ...laravelEnv } as Record<string, string>,
     reuseExistingServer: false,
     timeout: 60_000,
-    // The built-in server logs every request on stderr; Laravel keeps its
-    // own log in laravel/storage/logs.
+    // The built-in server logs every request on stderr, and a crash only
+    // there: kept in CI, where nobody watches the terminal; silent locally.
     stdout: 'ignore',
-    stderr: 'ignore',
+    stderr: process.env.CI ? 'pipe' : 'ignore',
   },
 })
