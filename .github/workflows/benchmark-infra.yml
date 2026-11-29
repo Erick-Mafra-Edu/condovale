@@ -1,5 +1,5 @@
 name: Benchmark Apache MySQL
-run-name: Benchmark ${{ inputs.scenario }} (${{ inputs.scenario == 'users' && format('{0} usuários', inputs.vus) || inputs.profile }})
+run-name: Benchmark ${{ inputs.scenario }} (${{ inputs.scenario == 'users' && format('{0} usuários', inputs.vus) || inputs.profile }}, PHP ${{ inputs.php_memory || '512m' }})
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +27,12 @@ on:
         type: choice
         options: [small, medium]
         default: small
+      php_memory:
+        description: 'Memória do container Apache/PHP (512m imita a hospedagem; os maiores isolam o efeito da memória)'
+        required: false
+        type: choice
+        options: [512m, 1g, 2g]
+        default: 512m
 permissions:
   contents: read
 jobs:
@@ -43,6 +49,7 @@ jobs:
           VUS: ${{ inputs.vus }}
           DURATION: ${{ inputs.duration }}
           PROFILE: ${{ inputs.profile }}
+          PHP_MEMORY: ${{ inputs.php_memory }}
           # Enough VUs for the arrival rate to be limited by the server, not by k6.
           K6_MAX_VUS: '400'
         run: python load-tests/run.py --profile "$PROFILE" --scenario "$SCENARIO" --duration "$DURATION" --rate 5 --vus "$VUS"
@@ -55,7 +62,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: benchmark-infra-${{ inputs.scenario }}-${{ inputs.vus }}-${{ github.run_id }}
+          name: benchmark-infra-${{ inputs.scenario }}-${{ inputs.vus }}-${{ inputs.php_memory }}-${{ github.run_id }}
           path: load-tests/results/
           retention-days: 7
           if-no-files-found: warn
