@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { accounts, login, openModule } from '../support/app'
+import { accounts, login, logout, openModule } from '../support/app'
 import { root } from '../support/environment'
 
 /**
@@ -15,14 +15,12 @@ import { root } from '../support/environment'
  * resultado vai para e2e/test-results/acessibilidade.json e para o relatório
  * HTML do Playwright.
  */
-const screens: Array<{ id: string, account?: string, module?: string }> = [
-  { id: 'login' },
-  { id: 'morador-inicio', account: accounts.resident },
-  { id: 'morador-ocorrencias', account: accounts.resident, module: 'Ocorrências' },
-  { id: 'morador-reservas', account: accounts.resident, module: 'Reservas' },
-  { id: 'sindico-ocorrencias', account: accounts.syndic, module: 'Ocorrências' },
-  { id: 'administrador-unidades', account: accounts.admin, module: 'Unidades' },
-  { id: 'administrador-relatorios', account: accounts.admin, module: 'Relatórios' },
+// One login per account, then the screens of that account in sequence: the
+// login allows five attempts a minute per account.
+const visits: Array<{ account: string, screens: Array<{ id: string, module?: string }> }> = [
+  { account: accounts.resident2, screens: [{ id: 'morador-inicio' }, { id: 'morador-ocorrencias', module: 'Ocorrências' }, { id: 'morador-reservas', module: 'Reservas' }] },
+  { account: accounts.syndic, screens: [{ id: 'sindico-ocorrencias', module: 'Ocorrências' }] },
+  { account: accounts.admin, screens: [{ id: 'administrador-unidades', module: 'Unidades' }, { id: 'administrador-relatorios', module: 'Relatórios' }] },
 ]
 
 type Finding = { screen: string, rule: string, impact: string | null, description: string, nodes: number, help: string }
@@ -33,26 +31,31 @@ async function analyze(page: Page) {
 
 test('acessibilidade: telas principais com axe-core', async ({ page }) => {
   const findings: Finding[] = []
+  const analyzed: string[] = []
 
-  for (const screen of screens) {
-    await test.step(screen.id, async () => {
-      if (screen.account) {
-        await login(page, screen.account)
-      } else {
-        await page.goto('/')
-        await expect(page.getByRole('button', { name: 'Entrar no CondoVale' })).toBeVisible()
-      }
-      if (screen.module) await openModule(page, screen.module)
-      await page.waitForLoadState('networkidle')
+  const record = async (id: string) => {
+    await page.waitForLoadState('networkidle')
+    const result = await analyze(page)
+    analyzed.push(id)
+    for (const violation of result.violations) {
+      findings.push({ screen: id, rule: violation.id, impact: violation.impact ?? null, description: violation.description, nodes: violation.nodes.length, help: violation.helpUrl })
+    }
+  }
 
-      const result = await analyze(page)
-      for (const violation of result.violations) {
-        findings.push({ screen: screen.id, rule: violation.id, impact: violation.impact ?? null, description: violation.description, nodes: violation.nodes.length, help: violation.helpUrl })
-      }
+  await test.step('login', async () => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Entrar no CondoVale' })).toBeVisible()
+    await record('login')
+  })
 
-      if (screen.account) {
-        await page.context().clearCookies()
+  for (const visit of visits) {
+    await test.step(visit.account, async () => {
+      await login(page, visit.account)
+      for (const screen of visit.screens) {
+        if (screen.module) await openModule(page, screen.module)
+        await record(screen.id)
       }
+      await logout(page)
     })
   }
 
@@ -61,6 +64,6 @@ test('acessibilidade: telas principais com axe-core', async ({ page }) => {
   writeFileSync(resolve(dir, 'acessibilidade.json'), JSON.stringify(findings, null, 2))
   await test.info().attach('acessibilidade.json', { body: JSON.stringify(findings, null, 2), contentType: 'application/json' })
 
-  // The run itself must have analyzed every screen.
-  expect(new Set(findings.map(f => f.screen)).size).toBeLessThanOrEqual(screens.length)
+  // Every screen was reached and analyzed; the violations are the report.
+  expect(analyzed).toHaveLength(1 + visits.reduce((total, visit) => total + visit.screens.length, 0))
 })

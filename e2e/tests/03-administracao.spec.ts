@@ -33,7 +33,7 @@ test('E2E-03: administrador cadastra unidade, auditoria registra, morador não a
   })
 
   await test.step('morador não vê a tela nem consegue usar a rota', async () => {
-    await login(page, accounts.resident)
+    await login(page, accounts.resident2)
     const nav = page.locator('nav')
     await expect(nav.getByRole('button', { name: 'Unidades', exact: true })).toHaveCount(0)
     await expect(nav.getByRole('button', { name: 'Usuários', exact: true })).toHaveCount(0)
