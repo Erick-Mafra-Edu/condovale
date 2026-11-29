@@ -100,6 +100,13 @@ class CommonAreaAvailabilityPerformanceTest extends TestCase
 
     public function test_a_disponibilidade_responde_dentro_do_orcamento_e_sem_consulta_por_linha(): void
     {
+        // A carga põe uma diária na área 1 justamente hoje. Depois que começa o
+        // último bloco (21:30), hoje vira "horário de hoje já terminou" e sai
+        // da contagem: a janela ficava com 30 dias tomados e o teste falhava
+        // toda noite. O relógio fica parado de manhã; o tempo medido continua
+        // real, porque vem do hrtime().
+        $this->travelTo(today()->setTime(9, 0));
+
         $morador = User::factory()->resident()->create();
         $inicio = now()->toDateString();
         $fim = now()->addDays(CommonAreaOccupancyRequest::MAX_DAYS - 1)->toDateString();
