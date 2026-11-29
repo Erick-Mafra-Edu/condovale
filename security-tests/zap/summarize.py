@@ -2,19 +2,31 @@
 
     python security-tests/zap/summarize.py report.json [api.log]
 
-The optional Laravel log counts the server errors the attacks caused: ZAP
-does not raise an alert for a bare HTTP 500 when debug output is off, so the
-log is the only place they show up.
+The optional container log counts the server errors the attacks caused: ZAP
+does not raise an alert for a bare HTTP 500 when debug output is off, and the
+two found on 2026-11-29 (DEF-13 and DEF-14) showed up only in the Apache
+access log.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
 RISKS = {'3': 'Alto', '2': 'Médio', '1': 'Baixo', '0': 'Informativo'}
+ACCESS_500 = re.compile(r'" 500 ')
 
 
-def main(report_path: str, log_path: str | None = None) -> int:
-    report = json.loads(Path(report_path).read_text(encoding='utf-8'))
+def inside_workdir(argument: str) -> Path:
+    """Resolve a path given on the command line, refusing anything outside the working directory."""
+    base = Path.cwd().resolve()
+    path = (base / argument).resolve()
+    if not path.is_relative_to(base):
+        raise SystemExit(f'Caminho fora do diretório de trabalho: {argument}')
+    return path
+
+
+def main(report_arg: str, log_arg: str | None = None) -> int:
+    report = json.loads(inside_workdir(report_arg).read_text(encoding='utf-8'))
     alerts = [alert for site in report.get('site', []) for alert in site.get('alerts', [])]
     counts = {label: 0 for label in RISKS.values()}
     for alert in alerts:
@@ -27,9 +39,11 @@ def main(report_path: str, log_path: str | None = None) -> int:
         '- Alvo: API descartável (Apache + MySQL) do ambiente de desenvolvimento',
         '- Alertas por risco: ' + ', '.join(f'{label} {count}' for label, count in counts.items()),
     ]
-    if log_path and Path(log_path).exists():
-        errors = sum(1 for line in Path(log_path).read_text(encoding='utf-8', errors='replace').splitlines() if '.ERROR:' in line)
-        lines.append(f'- Erros registrados no log da aplicação durante a varredura: {errors}')
+    log = inside_workdir(log_arg) if log_arg else None
+    if log and log.exists():
+        text = log.read_text(encoding='utf-8', errors='replace').splitlines()
+        lines.append(f'- Respostas HTTP 500 no log de acesso: {sum(1 for line in text if ACCESS_500.search(line))}')
+        lines.append(f"- Erros registrados pela aplicação: {sum(1 for line in text if '.ERROR:' in line)}")
     lines += ['', '| Risco | Alerta | Ocorrências | CWE | Exemplo |', '| --- | --- | ---: | ---: | --- |']
     for alert in sorted(alerts, key=lambda a: -int(a.get('riskcode', 0))):
         instance = (alert.get('instances') or [{}])[0]

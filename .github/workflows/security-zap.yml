@@ -72,10 +72,11 @@ jobs:
       - name: Executar a varredura
         run: |
           # The report job does not create its folder.
-          mkdir -p zap-wrk/report
+          mkdir -p zap-wrk/report zap-logs
           cp security-tests/zap/plan.yaml zap-wrk/
-          # The ZAP image runs as its own user and writes the reports here.
-          chmod -R a+rwX zap-wrk
+          # The ZAP image runs as its user "zap" (uid 1000) and writes the
+          # reports here: hand it the folder instead of opening it to everyone.
+          sudo chown -R 1000:1000 zap-wrk
           set +e
           docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" \
             -v "$PWD/zap-wrk:/zap/wrk:rw" \
@@ -91,9 +92,9 @@ jobs:
       - name: Publicar resumo
         if: always()
         run: |
-          docker compose -f load-tests/docker-compose.infra.yml logs --no-color api > zap-wrk/api.log 2>&1 || true
+          docker compose -f load-tests/docker-compose.infra.yml logs --no-color api > zap-logs/api.log 2>&1 || true
           if [ -f zap-wrk/report/zap-report.json ]; then
-            python security-tests/zap/summarize.py zap-wrk/report/zap-report.json zap-wrk/api.log | tee -a "$GITHUB_STEP_SUMMARY"
+            python security-tests/zap/summarize.py zap-wrk/report/zap-report.json zap-logs/api.log | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Publicar relatórios
@@ -103,8 +104,8 @@ jobs:
           name: security-zap-${{ github.run_id }}
           path: |
             zap-wrk/report
-            zap-wrk/api.log
             zap-wrk/plan.yaml
+            zap-logs/api.log
           retention-days: 7
           if-no-files-found: warn
 
