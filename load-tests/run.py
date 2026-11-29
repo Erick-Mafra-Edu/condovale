@@ -109,7 +109,7 @@ def main():
         collector = threading.Thread(target=collect, args=(stop, output / "resource-usage.csv", phase, env), daemon=True)
         collector.start()
         # The warm-up keeps two VUs whatever the measured run asks for.
-        command("--profile", "load", "run", "--rm", "-e", "K6_SCENARIO=smoke", "-e", "K6_DURATION=10s", "-e", "K6_VUS=2", "k6", check=True, env=env)
+        command("--profile", "load", "run", "--rm", "-e", "K6_SCENARIO=smoke", "-e", "BENCH_DURATION=10s", "-e", "BENCH_VUS=2", "k6", check=True, env=env)
         phase[0] = "measurement"
         metadata["measurement_started_at_utc"] = utc()
         with (output / "k6.log").open("w", encoding="utf-8") as log:

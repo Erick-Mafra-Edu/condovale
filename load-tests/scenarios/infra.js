@@ -7,8 +7,10 @@ if (!base) fail('BASE_URL is required')
 if (!__ENV.BENCHMARK_PASSWORD) fail('BENCHMARK_PASSWORD is required')
 const kind = __ENV.K6_SCENARIO || 'smoke'
 const rate = Number(__ENV.K6_RATE || 5)
-const duration = __ENV.K6_DURATION || '20s'
-const vus = Number(__ENV.K6_VUS || 2)
+// BENCH_*, not K6_*: k6 reads K6_VUS and K6_DURATION as its own options and,
+// coming from the environment, they replace the scenarios below with N fixed VUs.
+const duration = __ENV.BENCH_DURATION || '20s'
+const vus = Number(__ENV.BENCH_VUS || 2)
 const weights = [40, 25, 15, 10, 10]
 const configured = (__ENV.K6_WEIGHTS || weights.join(',')).split(',').map(Number)
 if (configured.length !== 5 || configured.some(x => !Number.isInteger(x) || x < 0) || configured.reduce((a, b) => a + b, 0) !== 100) fail('K6_WEIGHTS must contain five nonnegative percentages summing to 100')
