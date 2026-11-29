@@ -11,6 +11,11 @@ on:
     paths:
       - '.github/workflows/security-zap.yml'
       - 'security-tests/zap/**'
+      # The environment the scan builds: a change here can break or alter it.
+      - 'load-tests/docker-compose.infra.yml'
+      - 'load-tests/Dockerfile.apache'
+      - 'load-tests/apache*.conf'
+      - 'laravel/app/Console/Commands/PrepareBenchmark.php'
 
 permissions:
   contents: read
