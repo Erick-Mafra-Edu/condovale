@@ -66,7 +66,8 @@ jobs:
 
       - name: Executar a varredura
         run: |
-          mkdir -p zap-wrk
+          # The report job does not create its folder.
+          mkdir -p zap-wrk/report
           cp security-tests/zap/plan.yaml zap-wrk/
           # The ZAP image runs as its own user and writes the reports here.
           chmod -R a+rwX zap-wrk
@@ -77,8 +78,10 @@ jobs:
             "$ZAP_IMAGE" zap.sh -cmd -autorun /zap/wrk/plan.yaml
           code=$?
           set -e
-          echo "Código de saída do ZAP: $code (0 sucesso, 2 avisos do plano)."
-          test "$code" -le 2
+          # Automation Framework: 0 success, 1 a job failed, 2 warnings only.
+          echo "Código de saída do ZAP: $code (0 sucesso, 1 falha de um job, 2 só avisos)."
+          test "$code" -eq 0 || test "$code" -eq 2
+          test -s zap-wrk/report/zap-report.json || { echo "::error::O ZAP terminou sem gerar o relatório."; exit 1; }
 
       - name: Publicar resumo
         if: always()
