@@ -34,7 +34,9 @@ def size(value):
     return float(amount) * {"B": 1, "kB": 1e3, "KB": 1e3, "MB": 1e6, "MiB": 2**20, "GB": 1e9, "GiB": 2**30}.get(unit, 1)
 
 
-def collect(stop, output, phase):
+def collect(stop, output, phase, env):
+    # env carries BENCHMARK_PASSWORD, which the compose file requires even for
+    # "ps"; without it every sample failed and the CPU and memory columns stayed empty.
     fields = ["timestamp_utc", "phase", "service", "cpu_percent", "cpu_cores", "memory_bytes", "memory_limit_bytes", "net_rx_bytes", "net_tx_bytes", "block_read_bytes", "block_write_bytes", "pids", "restarts", "cpu_throttled_us", "mysql_threads_connected", "mysql_questions", "mysql_slow_queries", "mysql_innodb_buffer_pool_reads", "mysql_innodb_row_lock_waits", "mysql_com_select", "mysql_com_insert", "mysql_com_update", "mysql_com_delete", "mysql_innodb_data_reads", "mysql_innodb_data_writes"]
     with output.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
@@ -43,7 +45,7 @@ def collect(stop, output, phase):
             at = utc()
             for service in ("api", "mysql"):
                 try:
-                    cid = command("ps", "-q", service, capture=True).stdout.strip()
+                    cid = command("ps", "-q", service, capture=True, env=env).stdout.strip()
                     raw = subprocess.run(["docker", "stats", "--no-stream", "--format", "{{json .}}", cid], capture_output=True, text=True, check=True).stdout.strip()
                     data = json.loads(raw)
                     mem, limit = data["MemUsage"].split("/")
@@ -57,7 +59,7 @@ def collect(stop, output, phase):
                             throttled = int(line.split()[1])
                     row = {"timestamp_utc": at, "phase": phase[0], "service": service, "cpu_percent": float(data["CPUPerc"].strip("%")), "cpu_cores": float(data["CPUPerc"].strip("%")) / 100, "memory_bytes": size(mem), "memory_limit_bytes": size(limit), "net_rx_bytes": size(rx), "net_tx_bytes": size(tx), "block_read_bytes": size(read), "block_write_bytes": size(write), "pids": data.get("PIDs"), "restarts": inspect["RestartCount"], "cpu_throttled_us": throttled}
                     if service == "mysql":
-                        status = command("exec", "-T", "mysql", "mysql", "-ubenchmark", "-pbenchmark-only", "-N", "-e", "SHOW GLOBAL STATUS WHERE Variable_name IN ('Threads_connected','Questions','Slow_queries','Innodb_buffer_pool_reads','Innodb_row_lock_waits','Com_select','Com_insert','Com_update','Com_delete','Innodb_data_reads','Innodb_data_writes')", capture=True)
+                        status = command("exec", "-T", "mysql", "mysql", "-ubenchmark", "-pbenchmark-only", "-N", "-e", "SHOW GLOBAL STATUS WHERE Variable_name IN ('Threads_connected','Questions','Slow_queries','Innodb_buffer_pool_reads','Innodb_row_lock_waits','Com_select','Com_insert','Com_update','Com_delete','Innodb_data_reads','Innodb_data_writes')", capture=True, env=env)
                         row.update({"mysql_" + key.lower(): int(value) for key, value in (line.split("\t") for line in status.stdout.splitlines())})
                     writer.writerow(row)
                     stream.flush()
@@ -104,7 +106,7 @@ def main():
         command("exec", "-T", "api", "php", "artisan", "benchmark:prepare", args.profile, f"--seed={args.seed}", env=env)
         command("exec", "-T", "api", "php", "artisan", "config:cache", env=env)
         command("exec", "-T", "api", "php", "artisan", "route:cache", env=env)
-        collector = threading.Thread(target=collect, args=(stop, output / "resource-usage.csv", phase), daemon=True)
+        collector = threading.Thread(target=collect, args=(stop, output / "resource-usage.csv", phase, env), daemon=True)
         collector.start()
         # The warm-up keeps two VUs whatever the measured run asks for.
         command("--profile", "load", "run", "--rm", "-e", "K6_SCENARIO=smoke", "-e", "K6_DURATION=10s", "-e", "K6_VUS=2", "k6", check=True, env=env)

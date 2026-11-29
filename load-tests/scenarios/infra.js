@@ -27,6 +27,10 @@ const stages = kind === 'baseline'
       : [{ target: rate, duration }]
 
 export const options = {
+  // Each VU logs in once and keeps that session. By default k6 empties the
+  // cookie jar after every iteration, so only the first iteration of each VU
+  // was authenticated and every later request answered 401.
+  noCookiesReset: true,
   scenarios: kind === 'smoke'
     ? { smoke: { executor: 'constant-vus', vus, duration } }
     // N simultaneous users: they arrive during the ramp-up, each one logging in
