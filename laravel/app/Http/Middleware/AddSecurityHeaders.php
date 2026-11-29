@@ -35,8 +35,8 @@ class AddSecurityHeaders
         // another port of localhost and shows attachment images from the API.
         $headers->set('Cross-Origin-Resource-Policy', 'same-site');
 
-        // Only on JSON: the /up health page is HTML, and attachments are
-        // images that the interface embeds.
+        // Only on JSON: attachments are images that the interface embeds or
+        // opens directly, and a deny-all policy would block them there.
         if (str_contains((string) $headers->get('Content-Type'), 'json')) {
             $headers->set('Content-Security-Policy', self::JSON_POLICY);
         }
