@@ -1,0 +1,100 @@
+name: Varredura OWASP ZAP
+
+# Runs against a disposable copy of the API, never against production: the
+# shared host refuses automated clients (it closes the connection or answers
+# with an anti-bot JavaScript challenge) and scanning it would also hit other
+# tenants of the same server.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, desenv-laravel]
+    paths:
+      - '.github/workflows/security-zap.yml'
+      - 'security-tests/zap/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-zap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zap:
+    name: Varredura ativa da API (ambiente de desenvolvimento)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      COMPOSE_PROJECT_NAME: condovale-zap
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:stable
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Subir API descartável (Apache + MySQL)
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "BENCHMARK_PASSWORD=$password" >> "$GITHUB_ENV"
+          export BENCHMARK_PASSWORD="$password"
+          compose="docker compose -f load-tests/docker-compose.infra.yml"
+          $compose up -d --build --wait mysql api
+          $compose exec -T api php artisan migrate:fresh --force
+          $compose exec -T api php artisan benchmark:prepare small --seed=2026
+          $compose exec -T api php artisan config:cache
+          $compose exec -T api php artisan route:cache
+
+      - name: Autenticar como administrador
+        run: |
+          code=$(curl -sS -o login.json -w '%{http_code}' -c cookies.txt \
+            -H 'Accept: application/json' -H 'Content-Type: application/json' \
+            --data "{\"email\":\"vu1@benchmark.invalid\",\"password\":\"$BENCHMARK_PASSWORD\"}" \
+            http://localhost:8080/api/auth/login)
+          test "$code" = 201 || { echo "::error::O login do administrador respondeu $code."; exit 1; }
+          # curl writes HttpOnly cookies with a "#HttpOnly_" prefix, not as comments.
+          cookie=$(awk 'NF >= 7 && ($1 !~ /^#/ || $1 ~ /^#HttpOnly_/) { printf "%s%s=%s", sep, $6, $7; sep = "; " }' cookies.txt)
+          echo "::add-mask::$cookie"
+          echo "ZAP_AUTH_HEADER_VALUE=$cookie" >> "$GITHUB_ENV"
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'Accept: application/json' -H "Cookie: $cookie" 'http://localhost:8080/api/users?limit=1')
+          test "$code" = 201 || { echo "::error::A sessão não abriu a área administrativa ($code)."; exit 1; }
+
+      - name: Executar a varredura
+        run: |
+          mkdir -p zap-wrk
+          cp security-tests/zap/plan.yaml zap-wrk/
+          # The ZAP image runs as its own user and writes the reports here.
+          chmod -R a+rwX zap-wrk
+          set +e
+          docker run --rm --network "${COMPOSE_PROJECT_NAME}_default" \
+            -v "$PWD/zap-wrk:/zap/wrk:rw" \
+            -e ZAP_AUTH_HEADER=Cookie -e ZAP_AUTH_HEADER_VALUE \
+            "$ZAP_IMAGE" zap.sh -cmd -autorun /zap/wrk/plan.yaml
+          code=$?
+          set -e
+          echo "Código de saída do ZAP: $code (0 sucesso, 2 avisos do plano)."
+          test "$code" -le 2
+
+      - name: Publicar resumo
+        if: always()
+        run: |
+          docker compose -f load-tests/docker-compose.infra.yml logs --no-color api > zap-wrk/api.log 2>&1 || true
+          if [ -f zap-wrk/report/zap-report.json ]; then
+            python security-tests/zap/summarize.py zap-wrk/report/zap-report.json zap-wrk/api.log | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publicar relatórios
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: security-zap-${{ github.run_id }}
+          path: |
+            zap-wrk/report
+            zap-wrk/api.log
+            zap-wrk/plan.yaml
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Derrubar ambiente
+        if: always()
+        run: docker compose -f load-tests/docker-compose.infra.yml down -v --remove-orphans || true
