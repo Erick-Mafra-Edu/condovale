@@ -16,6 +16,11 @@ on:
       - 'load-tests/Dockerfile.apache'
       - 'load-tests/apache*.conf'
       - 'laravel/app/Console/Commands/PrepareBenchmark.php'
+      # Code that decides what reaches the controllers and what leaves them.
+      - 'laravel/app/Http/Middleware/**'
+      - 'laravel/app/Providers/**'
+      - 'laravel/bootstrap/app.php'
+      - 'laravel/routes/**'
 
 permissions:
   contents: read
