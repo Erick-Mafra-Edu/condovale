@@ -22,7 +22,7 @@ Limites podem ser definidos com `PHP_CPUS`, `PHP_MEMORY`, `MYSQL_CPUS`, `MYSQL_M
 python load-tests/compare.py RUN1 RUN2
 ```
 
-No GitHub Actions, o workflow **Benchmark Apache MySQL** é apenas manual e oferece smoke ou baseline curta. O workflow econômico SQLite original continua separado. Veja [arquitetura e limitações](../docs/performance/architecture.md).
+No GitHub Actions, o workflow **Benchmark Apache MySQL** é apenas manual e oferece smoke, baseline curta, `users` e `stress`. O cenário `users` mede N usuários simultâneos (50, 100 ou 200): eles chegam ao longo de `--ramp-up` (30 s), cada um entra com a própria conta de morador e repete ações da mistura padrão, com leituras e escritas, com pausa de `--think-time` (1 s) entre elas. Com 100 ou mais usuários use o perfil `medium`, que tem contas suficientes; o `run.py` recusa a combinação inválida. Localmente: `python load-tests/run.py --profile medium --scenario users --vus 100 --duration 2m`. O workflow econômico SQLite original continua separado. Veja [arquitetura e limitações](../docs/performance/architecture.md).
 
 Para a matriz experimental local, execute cada configuração com as variáveis `PHP_CPUS`, `MYSQL_CPUS`, `PHP_MEMORY` e `MYSQL_MEMORY` ajustadas ao host. Repita cada configuração três vezes com o mesmo perfil e semente; compare p95, RPS, erro, CPU e memória. Execute stress e soak somente após avaliar a baseline e com autorização explícita. Preserve os relatórios de cada execução fora do Git.
 

@@ -69,22 +69,30 @@ def collect(stop, output, phase):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=["small", "medium", "large"], default="small")
-    parser.add_argument("--scenario", choices=["smoke", "baseline", "short-baseline", "stress", "spike", "soak", "mixed"], default="smoke")
+    parser.add_argument("--scenario", choices=["smoke", "baseline", "short-baseline", "stress", "spike", "soak", "mixed", "users"], default="smoke")
     parser.add_argument("--duration", default="20s")
     parser.add_argument("--rate", type=int, default=5)
+    parser.add_argument("--vus", type=int, default=2, help="simultaneous users for the users scenario")
+    parser.add_argument("--ramp-up", default="30s", help="time for the users scenario to reach --vus")
+    parser.add_argument("--think-time", type=float, default=1.0, help="pause between actions of each user, in seconds")
     parser.add_argument("--seed", type=int, default=2026)
     args = parser.parse_args()
     if args.scenario == "soak" and args.duration not in ("30m", "45m", "60m"):
         parser.error("soak duration must be 30m, 45m or 60m")
+    users = {"small": 100, "medium": 1200, "large": 5000}[args.profile]
+    # The scenario logs each VU in as its own resident: ids 3..N, every 20th is an employee.
+    residents = sum(1 for i in range(3, users + 1) if i % 20 != 0)
+    if args.scenario == "users" and args.vus > residents:
+        parser.error(f"profile {args.profile} has {residents} resident accounts; use a larger profile for {args.vus} users")
     output = ROOT / "results" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output.mkdir(parents=True, exist_ok=False)
     env = os.environ.copy()
     env['BENCHMARK_PASSWORD'] = secrets.token_urlsafe(32)
-    env.update({"K6_SCENARIO": args.scenario, "K6_DURATION": args.duration, "K6_RATE": str(args.rate), "BENCHMARK_USERS": str({"small": 100, "medium": 1200, "large": 5000}[args.profile])})
+    env.update({"K6_SCENARIO": args.scenario, "K6_DURATION": args.duration, "K6_RATE": str(args.rate), "K6_VUS": str(args.vus), "K6_RAMP_UP": args.ramp_up, "K6_THINK_TIME": str(args.think_time), "BENCHMARK_USERS": str(users)})
     docker_info = subprocess.run(["docker", "info", "--format", "{{json .}}"], capture_output=True, text=True, check=True)
     info = json.loads(docker_info.stdout)
     profile_counts = {"small": (100, 50, 500, 300, 450, 60), "medium": (1200, 500, 10000, 6000, 9000, 500), "large": (5000, 2000, 50000, 30000, 45000, 2000)}
-    metadata = {"started_at_utc": utc(), "commit": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(), "host": platform.platform(), "hostname": platform.node(), "machine": platform.machine(), "cpu_count": os.cpu_count(), "docker_version": info.get("ServerVersion"), "docker_cpus": info.get("NCPU"), "docker_total_memory_bytes": info.get("MemTotal"), "compose_project": PROJECT, "scenario": args.scenario, "profile": args.profile, "profile_counts": dict(zip(('users', 'units', 'reservations', 'occurrences', 'histories', 'notices'), profile_counts[args.profile])), "seed": args.seed, "requested_rate": args.rate, "limits": {k: env.get(k, default) for k, default in [("PHP_CPUS", "1.0"), ("PHP_MEMORY", "512m"), ("MYSQL_CPUS", "1.0"), ("MYSQL_MEMORY", "768m")]}}
+    metadata = {"started_at_utc": utc(), "commit": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(), "host": platform.platform(), "hostname": platform.node(), "machine": platform.machine(), "cpu_count": os.cpu_count(), "docker_version": info.get("ServerVersion"), "docker_cpus": info.get("NCPU"), "docker_total_memory_bytes": info.get("MemTotal"), "compose_project": PROJECT, "scenario": args.scenario, "profile": args.profile, "profile_counts": dict(zip(('users', 'units', 'reservations', 'occurrences', 'histories', 'notices'), profile_counts[args.profile])), "seed": args.seed, "requested_rate": args.rate, "vus": args.vus if args.scenario in ("users", "smoke") else None, "ramp_up": args.ramp_up if args.scenario == "users" else None, "think_time_seconds": args.think_time if args.scenario == "users" else None, "max_vus": int(env.get("K6_MAX_VUS", "80")), "limits": {k: env.get(k, default) for k, default in [("PHP_CPUS", "1.0"), ("PHP_MEMORY", "512m"), ("MYSQL_CPUS", "1.0"), ("MYSQL_MEMORY", "768m")]}}
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     stop = threading.Event()
     phase = ["warmup"]
@@ -98,7 +106,8 @@ def main():
         command("exec", "-T", "api", "php", "artisan", "route:cache", env=env)
         collector = threading.Thread(target=collect, args=(stop, output / "resource-usage.csv", phase), daemon=True)
         collector.start()
-        command("--profile", "load", "run", "--rm", "-e", "K6_SCENARIO=smoke", "-e", "K6_DURATION=10s", "k6", check=True, env=env)
+        # The warm-up keeps two VUs whatever the measured run asks for.
+        command("--profile", "load", "run", "--rm", "-e", "K6_SCENARIO=smoke", "-e", "K6_DURATION=10s", "-e", "K6_VUS=2", "k6", check=True, env=env)
         phase[0] = "measurement"
         metadata["measurement_started_at_utc"] = utc()
         with (output / "k6.log").open("w", encoding="utf-8") as log:
