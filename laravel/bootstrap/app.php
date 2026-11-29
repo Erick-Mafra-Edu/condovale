@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureDeployToken;
 use App\Http\Middleware\EnsureUserBelongsToUnit;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\ForcePasswordChange;
+use App\Http\Middleware\RejectNullBytes;
 use App\Http\Utils\PhpLimitUtil;
 use App\Services\MessageService;
 use Illuminate\Auth\AuthenticationException;
@@ -33,6 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             StartSession::class,
+        ]);
+
+        $middleware->api(append: [
+            RejectNullBytes::class,
         ]);
 
         $middleware->alias([
