@@ -8,10 +8,17 @@ export async function presentation(page: Page) {
       const cursor = document.createElement('div')
       cursor.id = 'demo-cursor'
       cursor.innerHTML = '<svg width="28" height="34" viewBox="0 0 28 34"><path d="M3 2 L3 26 L10 20 L16 32 L21 29 L15 18 L25 18 Z" fill="#0A7B7B" stroke="white" stroke-width="2"/></svg>'
-      Object.assign(cursor.style, { position: 'fixed', left: '0', top: '0', zIndex: '2147483647', pointerEvents: 'none', filter: 'drop-shadow(0 2px 3px #0008)' })
+      Object.assign(cursor.style, { position: 'fixed', left: '0', top: '0', width: '28px', height: '34px', zIndex: '2147483647', pointerEvents: 'none', filter: 'drop-shadow(0 2px 3px #0008)' })
+      const arrow = cursor.querySelector('svg')!
+      arrow.style.display = 'block'
+      arrow.style.transformOrigin = '3px 2px'
       document.body.append(cursor)
-      document.addEventListener('mousemove', event => { cursor.style.transform = `translate(${event.clientX}px, ${event.clientY}px)` })
-      document.addEventListener('mousedown', () => { cursor.animate([{ scale: '1' }, { scale: '0.75' }, { scale: '1' }], { duration: 350 }) })
+      const move = (event: PointerEvent) => { cursor.style.transform = `translate(${event.clientX - 3}px, ${event.clientY - 2}px)` }
+      document.addEventListener('pointermove', move, true)
+      document.addEventListener('pointerdown', event => {
+        move(event)
+        arrow.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.75)' }, { transform: 'scale(1)' }], { duration: 350 })
+      }, true)
     })
   })
   page.on('dialog', dialog => dialog.accept())
