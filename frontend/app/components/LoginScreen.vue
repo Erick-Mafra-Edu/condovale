@@ -59,6 +59,5 @@ function submit() {
 .login-card{width:min(100%,570px);padding:clamp(34px,5vw,54px);background:rgba(17,72,82,.78);border:1px solid rgba(185,244,241,.13);border-radius:34px;box-shadow:0 25px 70px rgba(0,0,0,.24);color:#f4fafb}
 .login-card h2{font-size:40px;color:#f4fafb}.login-intro{font-size:18px;color:#d5e8eb}.login-card label{color:#f4fafb;font-size:15px}.login-card input{padding:16px 18px;border:1px solid rgba(194,239,239,.12);border-radius:14px;background:rgba(117,190,197,.18);color:#f4fafb}.login-card input::placeholder{color:#c4dcdf}.login-card input:focus{border-color:#06b6b4}
 .login-submit{height:56px;border-radius:14px;background:#06b6b4;color:#003942;font-size:16px;font-weight:800}.demo-access{border-color:rgba(194,239,239,.2);color:#d5e8eb}.role-grid{gap:10px}.role-chip{padding:12px 10px;border:1px solid rgba(194,239,239,.1);border-radius:13px;background:rgba(117,190,197,.16);color:#f4fafb}.role-chip.selected{background:#06b6b4;border-color:#06b6b4;color:#003942}.mobile-login-brand{display:block}.mobile-login-brand img{display:block;width:190px;height:auto}
-:global(html[data-theme='dark'] .login-shell){background:#002f3b;color:#f4fafb}:global(html[data-theme='dark'] .login-card){background:rgba(17,72,82,.78);color:#f4fafb}
 @media(prefers-reduced-motion:reduce){.login-card,.login-art{scroll-behavior:auto}}
 </style>
