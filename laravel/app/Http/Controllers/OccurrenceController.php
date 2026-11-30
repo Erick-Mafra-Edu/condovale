@@ -182,7 +182,7 @@ class OccurrenceController extends Controller
 
             return MessageService::success(
                 "Ocorrência {$occurrence->id} aberta.",
-                $occurrence->load('occurrenceType')
+                $occurrence->load(self::RELACOES)
             );
         } catch (\Throwable $th) {
             DB::rollBack();
@@ -213,9 +213,11 @@ class OccurrenceController extends Controller
 
             DB::commit();
 
+            // The interface replaces the list row with this answer: without the
+            // relations, the occurrence lost its category on screen.
             return MessageService::success(
                 "Ocorrência {$occurrence->id} agora está {$occurrence->status->label()}.",
-                $occurrence
+                $occurrence->load(self::RELACOES)
             );
         } catch (\Throwable $th) {
             DB::rollBack();
@@ -251,7 +253,7 @@ class OccurrenceController extends Controller
 
             return MessageService::success(
                 "Ocorrência {$occurrence->id} {$como}.",
-                $occurrence->load('occurrenceType')
+                $occurrence->load(self::RELACOES)
             );
         } catch (\Throwable $th) {
             DB::rollBack();
@@ -288,7 +290,7 @@ class OccurrenceController extends Controller
 
             return MessageService::success(
                 "Ocorrência {$occurrence->id} encaminhada a {$employee->name}.",
-                $occurrence->load(['occurrenceType', 'assignedEmployee:id,name'])
+                $occurrence->load(self::RELACOES)
             );
         } catch (\Throwable $th) {
             DB::rollBack();
