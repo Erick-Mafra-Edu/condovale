@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.2](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.5.1...v1.5.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **frontend:** suaviza glass e corrige navegação e comunicados ([3330680](https://github.com/Erick-Mafra-Edu/condovale/commit/33306807d744f2385540f9a9a972fe8389194352))
+* **frontend:** suaviza temas e corrige cabecalhos de navegacao ([ec1cc97](https://github.com/Erick-Mafra-Edu/condovale/commit/ec1cc97cf6c86f14f9f7d5b02c49807ce42c3491))
+
 ## [1.5.1](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.5.0...v1.5.1) (2026-11-30)
 
 
