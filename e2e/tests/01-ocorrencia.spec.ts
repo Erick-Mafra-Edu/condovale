@@ -43,6 +43,9 @@ test('E2E-01: morador abre ocorrência com imagem, síndico encaminha, funcioná
     await occurrence.click()
     await dialog.getByRole('button', { name: 'Iniciar análise' }).click()
     await expect(dialog.getByText('Em análise').first()).toBeVisible()
+    // DEF-20: each change replaces the list row with the API answer, and the
+    // answer to "Iniciar análise" came without the type: the category vanished.
+    await expect(occurrence).toContainText('Manutenção predial')
     await dialog.getByLabel('Responsável pela ocorrência').selectOption({ label: 'Funcionário CondoVale' })
     await dialog.getByRole('button', { name: 'Encaminhar' }).click()
     await expect(dialog.getByText('Atribuída').first()).toBeVisible()
