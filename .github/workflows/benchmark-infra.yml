@@ -1,0 +1,75 @@
+name: Benchmark Apache MySQL
+run-name: Benchmark ${{ inputs.scenario }} (${{ inputs.scenario == 'users' && format('{0} usuários', inputs.vus) || inputs.profile }}, PHP ${{ inputs.php_memory || '512m' }}, KeepAlive ${{ inputs.keepalive || 'On' }})
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'smoke e short-baseline são curtos; users mede N usuários simultâneos; stress sobe a taxa até degradar (cerca de 13 min)'
+        required: true
+        type: choice
+        options: [smoke, short-baseline, users, stress]
+        default: smoke
+      vus:
+        description: 'Usuários simultâneos (só no cenário users)'
+        required: false
+        type: choice
+        options: ['50', '100', '200']
+        default: '50'
+      duration:
+        description: 'Tempo com todos os usuários ativos (smoke, short-baseline e users)'
+        required: false
+        type: choice
+        options: [60s, 2m, 5m]
+        default: 60s
+      profile:
+        description: 'Volume de dados: small (100 contas) ou medium (1200 contas, exigido por users com 100 ou mais)'
+        required: false
+        type: choice
+        options: [small, medium]
+        default: small
+      php_memory:
+        description: 'Memória do container Apache/PHP (512m imita a hospedagem; os maiores isolam o efeito da memória)'
+        required: false
+        type: choice
+        options: [512m, 1g, 2g]
+        default: 512m
+      keepalive:
+        description: 'KeepAlive do Apache (On é o padrão do Debian; Off isola a retenção de processos por conexão ociosa)'
+        required: false
+        type: choice
+        options: ['On', 'Off']
+        default: 'On'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Validar Compose
+        run: BENCHMARK_PASSWORD=$(openssl rand -hex 24) docker compose -f load-tests/docker-compose.infra.yml config >/dev/null
+      - name: Executar benchmark
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+          VUS: ${{ inputs.vus }}
+          DURATION: ${{ inputs.duration }}
+          PROFILE: ${{ inputs.profile }}
+          PHP_MEMORY: ${{ inputs.php_memory }}
+          APACHE_KEEPALIVE: ${{ inputs.keepalive }}
+          # Enough VUs for the arrival rate to be limited by the server, not by k6.
+          K6_MAX_VUS: '400'
+        run: python load-tests/run.py --profile "$PROFILE" --scenario "$SCENARIO" --duration "$DURATION" --rate 5 --vus "$VUS"
+      - name: Publicar resumo
+        if: always()
+        run: |
+          summary=$(find load-tests/results -name summary.md -print -quit)
+          if [ -n "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Publicar evidências
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-infra-${{ inputs.scenario }}-${{ inputs.vus }}-${{ inputs.php_memory }}-ka${{ inputs.keepalive }}-${{ github.run_id }}
+          path: load-tests/results/
+          retention-days: 7
+          if-no-files-found: warn

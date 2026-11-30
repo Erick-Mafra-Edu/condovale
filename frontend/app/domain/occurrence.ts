@@ -6,6 +6,7 @@ export interface Occurrence {
   title: string
   description: string
   category: string
+  kind?: 'maintenance' | 'complaint'
   occurrenceTypeId?: string
   occurrenceTypeName?: string
   employeeCanClose?: boolean
@@ -40,6 +41,13 @@ export interface OccurrenceAttachment {
 export interface OccurrenceEmployee {
   id: string
   name: string
+}
+
+/** Morador para quem o síndico ou a administração pode abrir um chamado. */
+export interface OccurrenceResident {
+  id: string
+  name: string
+  unitCode?: string
 }
 
 export interface OccurrenceHistory {

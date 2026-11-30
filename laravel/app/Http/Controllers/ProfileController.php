@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Actions\BuildOwnUserPayloadAction;
 use App\Http\Actions\ChangeOwnPasswordAction;
 use App\Http\Actions\UpdateOwnProfileAction;
 use App\Http\Requests\ChangePasswordRequest;
@@ -21,7 +22,7 @@ class ProfileController extends Controller
 {
     public function show()
     {
-        return MessageService::success('Cadastro retornado.', AuthUtil::user());
+        return MessageService::success('Cadastro retornado.', BuildOwnUserPayloadAction::execute(AuthUtil::user()));
     }
 
     public function update(UserProfileUpdateRequest $request)
@@ -33,7 +34,9 @@ class ProfileController extends Controller
 
             DB::commit();
 
-            return MessageService::success('Cadastro atualizado.', $user);
+            // The interface replaces its user with this one, so the list goes
+            // along or the actions it unlocks would disappear after a save.
+            return MessageService::success('Cadastro atualizado.', BuildOwnUserPayloadAction::execute($user));
         } catch (\Throwable $th) {
             DB::rollBack();
 
@@ -60,7 +63,7 @@ class ProfileController extends Controller
 
             DB::commit();
 
-            return MessageService::success('Senha alterada.', $user);
+            return MessageService::success('Senha alterada.', BuildOwnUserPayloadAction::execute($user));
         } catch (\Throwable $th) {
             DB::rollBack();
 

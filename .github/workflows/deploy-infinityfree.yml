@@ -30,10 +30,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Preparar o Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -50,7 +50,7 @@ jobs:
           cp -R .output/public/. ../laravel/public/
 
       - name: Preparar o PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
         with:
           php-version: '8.2'
           extensions: mbstring, pdo_mysql, bcmath, intl, sodium, gd, exif, fileinfo
@@ -89,7 +89,7 @@ jobs:
           grep -q '^APP_ENV=production' .env || { echo 'O secret ENV_PRODUCTION não está marcado como production.'; exit 1; }
 
       - name: Enviar por FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        uses: SamKirkland/FTP-Deploy-Action@3a9c65ae0fc12ac924ccef8afc26941cc43aad0b # v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
@@ -123,6 +123,19 @@ jobs:
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
           python tools/run-deploy-migration.py
+
+      # Em todo deploy que não recria o banco: aplica só as migrations que
+      # ainda não rodaram (migrate, sem fresh), sem apagar nada. Sem este passo
+      # a coluna nova chegava ao servidor junto com o código que a usa, mas não
+      # ao banco — com a auditoria, toda operação que grava log falharia até
+      # alguém chamar a rota à mão. Sem migration nova, não faz nada.
+      - name: Aplicar migrations pendentes
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.recreate_database) }}
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          python tools/run-deploy-migration.py --pending
 
       # Produção lê rotas e configuração dos caches de inicialização. O FTP acima
       # troca os arquivos, mas não os caches: sem renová-los, uma rota nova

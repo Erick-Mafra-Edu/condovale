@@ -1,5 +1,125 @@
 # Changelog
 
+## [1.5.0](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.4.0...v1.5.0) (2026-11-27)
+
+
+### Features
+
+* **audit:** record structured audit trail and add audit report endpoint ([b91ec14](https://github.com/Erick-Mafra-Edu/condovale/commit/b91ec149fb2d262fdcd5f4c44b8fe9cd5156515b))
+* **common-areas:** add common area CRUD ([3204313](https://github.com/Erick-Mafra-Edu/condovale/commit/3204313dd2c9e415e289426bebd7a6a9e12623fd))
+* **common-areas:** validate opening hours and allow closing at midnight ([31608d7](https://github.com/Erick-Mafra-Edu/condovale/commit/31608d72d87cde3012c4190f462ce689b65db98f))
+* completa o backend de reservas, auditoria e cobertura da especificação ([9f4b1f1](https://github.com/Erick-Mafra-Edu/condovale/commit/9f4b1f1d2be87915c6c63c9946cb6da73aa768db))
+* **frontend:** integrate sprint 5 and 6 API flows ([bfd2f59](https://github.com/Erick-Mafra-Edu/condovale/commit/bfd2f59fcc3249d688f45a9bed06efd773cb0929))
+* **notices:** add notice edit endpoint ([b027f45](https://github.com/Erick-Mafra-Edu/condovale/commit/b027f45fad87e9037058aeeb86ddcff123dfea79))
+* **occurrences:** register complaints as a nature of the occurrence type ([0d8e33c](https://github.com/Erick-Mafra-Edu/condovale/commit/0d8e33c540e3c441549197349085a0bdf123260c))
+* **performance:** add reproducible Apache and MySQL benchmarks ([0ac07bc](https://github.com/Erick-Mafra-Edu/condovale/commit/0ac07bc63e96f947cdb6185bd5713487de0aa041))
+* **performance:** add reproducible Apache and MySQL benchmarks ([d6acb99](https://github.com/Erick-Mafra-Edu/condovale/commit/d6acb999e7aa9a5f4f5d677f3807129b02682cfa))
+* **reservations:** add common area availability query ([68325a9](https://github.com/Erick-Mafra-Edu/condovale/commit/68325a9886660296b023987cf92c91871d04739c))
+* **reservations:** add reservation cancellation endpoint ([f22e96e](https://github.com/Erick-Mafra-Edu/condovale/commit/f22e96e0db3cff6a1aad08c08e73bd7f85acafa7))
+* **reservations:** add reservation listing, detail and review endpoints ([82a799d](https://github.com/Erick-Mafra-Edu/condovale/commit/82a799dcee87873b377f89f74a11a3b164d36fd3))
+* **reservations:** add reservation request endpoint ([85037d0](https://github.com/Erick-Mafra-Edu/condovale/commit/85037d034f0c884743356830321de88313e653b7))
+* **reservations:** check area rules on approval and name the field ([038503c](https://github.com/Erick-Mafra-Edu/condovale/commit/038503cccd47a59f0da951563b6b1c1139174b32))
+
+
+### Bug Fixes
+
+* **ci:** set application timezone in tests ([e79ba5d](https://github.com/Erick-Mafra-Edu/condovale/commit/e79ba5db11f1b2dc8b022289dd3ea8506d8e57de))
+* **ci:** set application timezone in tests ([6a74d68](https://github.com/Erick-Mafra-Edu/condovale/commit/6a74d6848cd85f01ca3db76bfec6b7a0e31a1e5e))
+* **occurrences:** lock the ticket before changing it ([a12669b](https://github.com/Erick-Mafra-Edu/condovale/commit/a12669bee6fc1f8529fdac220ddf237994a2ebae))
+* **performance:** address SonarCloud security findings ([b8274c0](https://github.com/Erick-Mafra-Edu/condovale/commit/b8274c0ae4430a1fe337938734e36b57b52b964d))
+* **reservations:** serialize concurrent conflict checks ([02d4618](https://github.com/Erick-Mafra-Edu/condovale/commit/02d4618b7a3e90f3d3855f70dedd2ddd54d7cf3d))
+
+## [1.4.0](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.3.2...v1.4.0) (2026-11-23)
+
+
+### Features
+
+* add-performance-evidence-report ([dc74a3d](https://github.com/Erick-Mafra-Edu/condovale/commit/dc74a3d631d073ca8494e099b01265b813b277b2))
+
+
+### Bug Fixes
+
+* defer-laravel-composer-scripts ([a3d8b37](https://github.com/Erick-Mafra-Edu/condovale/commit/a3d8b379724df2c692c2f098b0bdf17a61852d81))
+* run-load-api-as-non-root ([165d092](https://github.com/Erick-Mafra-Edu/condovale/commit/165d092e32092ae1c08f8b74bea77cf29f6fc08c))
+
+## [1.3.2](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.3.1...v1.3.2) (2026-11-10)
+
+
+### Bug Fixes
+
+* **frontend:** padroniza temas claro e escuro ([6b72d4a](https://github.com/Erick-Mafra-Edu/condovale/commit/6b72d4a63536a8e0021708446247c4fc80759aff))
+* **frontend:** sinaliza renderização assíncrona do gráfico ([bdb328a](https://github.com/Erick-Mafra-Edu/condovale/commit/bdb328a761a7006afcebb319daae78dea294eff2))
+
+## [1.3.1](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.3.0...v1.3.1) (2026-11-10)
+
+
+### Bug Fixes
+
+* **frontend:** manter temas claro e escuro consistentes ([aa87f6d](https://github.com/Erick-Mafra-Edu/condovale/commit/aa87f6dc5f4e3e279d9696e8f68ab2712911b20f))
+* **frontend:** manter temas claro e escuro consistentes ([b927974](https://github.com/Erick-Mafra-Edu/condovale/commit/b927974f468115aad9d916bc01d460e8afbc65a1))
+
+## [1.3.0](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.2.3...v1.3.0) (2026-11-10)
+
+
+### Features
+
+* **frontend:** refresh themes, icons and form feedback ([4fd1772](https://github.com/Erick-Mafra-Edu/condovale/commit/4fd17720e2a86bf51f4c989764ae3b9f3fa45291))
+* **frontend:** renovar temas, ícones e feedback de formulários ([a17326e](https://github.com/Erick-Mafra-Edu/condovale/commit/a17326ed5aaa02379e9d3fa257c2426c5ab5f7ea))
+
+## [1.2.3](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.2.2...v1.2.3) (2026-10-26)
+
+
+### Bug Fixes
+
+* **frontend:** lazy loading skeleton em modais durante fetch da API ([c10ab04](https://github.com/Erick-Mafra-Edu/condovale/commit/c10ab04e4ec26f8d8d1b6c79f325dfc670800036))
+
+## [1.2.2](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.2.1...v1.2.2) (2026-10-26)
+
+
+### Bug Fixes
+
+* **frontend:** make permission modal responsive with scroll ([5f14c14](https://github.com/Erick-Mafra-Edu/condovale/commit/5f14c148f91612b455c768c7eee06f3df160a3c7))
+* **frontend:** permission modal responsive + scroll ([57e5e79](https://github.com/Erick-Mafra-Edu/condovale/commit/57e5e7906b915bc1bcdabf40b00eef5d23ec20e6))
+
+## [1.2.1](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.2.0...v1.2.1) (2026-10-26)
+
+
+### Bug Fixes
+
+* **frontend:** atualizar vínculos e perfil ([3e182cb](https://github.com/Erick-Mafra-Edu/condovale/commit/3e182cb9a27f09b118c0e15b1d7978c8dab89691))
+* **frontend:** detect InfinityFree host challenge ([1e70ca4](https://github.com/Erick-Mafra-Edu/condovale/commit/1e70ca435f561cfb1f529d3779c9ccac4e905e80))
+* **frontend:** detect InfinityFree host challenge ([8478600](https://github.com/Erick-Mafra-Edu/condovale/commit/84786002ee47ae5017228f21d48317773020627c))
+
+## [1.2.0](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.1.1...v1.2.0) (2026-10-25)
+
+
+### Features
+
+* delete occurrence images, and list residents for opening on their behalf ([60fb928](https://github.com/Erick-Mafra-Edu/condovale/commit/60fb928c5393969be650a2f9018f175b17bfc04f))
+* **frontend:** delete occurrence images and pick the resident from a list ([57c9dc1](https://github.com/Erick-Mafra-Edu/condovale/commit/57c9dc1b38fed3398ecac21b1e52538e89127595))
+
+## [1.1.1](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.1.0...v1.1.1) (2026-10-24)
+
+
+### Bug Fixes
+
+* **frontend:** adaptar detalhes de ocorrências à viewport ([12e7f2c](https://github.com/Erick-Mafra-Edu/condovale/commit/12e7f2c400ab78c936f6838abd21c1abba6aa446))
+
+## [1.1.0](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.0.0...v1.1.0) (2026-10-20)
+
+
+### Features
+
+* **frontend:** add Better Stack RUM tag ([b650f53](https://github.com/Erick-Mafra-Edu/condovale/commit/b650f538da464a699c301880e8b1741d8e8e826d))
+* **frontend:** implement sprint 4 communication and reports UI ([7e8a2d9](https://github.com/Erick-Mafra-Edu/condovale/commit/7e8a2d988a5d29583eac3c0a4b7d1f5093b119a2))
+* **frontend:** implementar comunicação e relatórios da Sprint 4 ([3419ea7](https://github.com/Erick-Mafra-Edu/condovale/commit/3419ea7e614023485b2b6ad8a030b8b902df3f93))
+
+
+### Bug Fixes
+
+* **frontend:** align report permissions with backend ([ea04e92](https://github.com/Erick-Mafra-Edu/condovale/commit/ea04e92e602dfe017bc4898a6253e27de2ba3748))
+* **frontend:** alinhar permissão de relatórios ao backend ([7f574d7](https://github.com/Erick-Mafra-Edu/condovale/commit/7f574d74877d1621d7233b48fdd43e242408ffc9))
+
 ## 1.0.0 (2026-10-18)
 
 

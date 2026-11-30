@@ -197,10 +197,10 @@ test('apresentação completa do CondoVale por perfil', async ({ page }) => {
   await test.step('Síndico: publicação e relatórios com exportações', async () => {
     await login('Síndico')
     await nav('Comunicados')
-    await click(button('Publicar aviso'))
+    await click(button('Novo comunicado'))
     await fill(field('Título'), 'Melhorias na iluminação')
     await fill(field('Conteúdo'), 'A manutenção do hall foi concluída. Obrigado pela colaboração!')
-    await click(modal.getByRole('button', { name: 'Publicar aviso', exact: true }))
+    await click(modal.getByRole('button', { name: 'Publicar', exact: true }))
     await expect(page.locator('.notice-row').filter({ hasText: 'Melhorias na iluminação' })).toBeVisible()
     await nav('Relatórios')
     await click(button('Concluídos'))

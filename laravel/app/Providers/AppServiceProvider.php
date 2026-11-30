@@ -5,6 +5,7 @@ namespace App\Providers;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +34,12 @@ class AppServiceProvider extends ServiceProvider
         // e não só para produção: com tamanhos diferentes, um valor que cabe no
         // SQLite local estoura no servidor, e o erro só aparece no deploy.
         Schema::defaultStringLength(191);
+
+        // Controllers take these as int. Without the pattern, a path such as
+        // /api/users/.env reached them and the TypeError answered 500; now it
+        // does not match a route and answers 404.
+        Route::pattern('id', '[0-9]+');
+        Route::pattern('attachment', '[0-9]+');
 
         // Behind the shared host proxy the request arrives as plain HTTP, so
         // every generated URL would point to http:// and break the session

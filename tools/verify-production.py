@@ -170,7 +170,10 @@ def abrir_navegador(base: str):
     Sem isso toda requisição recebe a página do desafio em vez do conteúdo, e a
     verificação concluiria que o site está quebrado quando ele está no ar.
     """
-    contexto = ssl._create_unverified_context()
+    # Certificado verificado: o *.wuaze.com tem cadeia válida (ZeroSSL), e sem a
+    # verificação qualquer um no caminho poderia se passar pelo servidor e
+    # receber o token de implantação que o passo de migrations envia.
+    contexto = ssl.create_default_context()
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(
         urllib.request.HTTPSHandler(context=contexto),
@@ -209,7 +212,8 @@ def conferir_rotas(base: str) -> list[str]:
     esperados = [
         ('/api/qualquer', 'GET', None, 404),
         ('/api/auth/session', 'GET', None, 201),
-        ('/up', 'GET', None, 200),
+        # JSON pelo MessageService, que responde 201 também em GET.
+        ('/up', 'GET', None, 201),
     ]
 
     for caminho, metodo, corpo, esperado in esperados:

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Actions\AuthenticateUserAction;
+use App\Http\Actions\BuildOwnUserPayloadAction;
 use App\Http\Requests\LoginRequest;
 use App\Http\Utils\AuthUtil;
 use App\Services\MessageService;
@@ -25,7 +26,7 @@ class AuthController extends Controller
 
             DB::commit();
 
-            return MessageService::success('Autenticado com sucesso.', ['user' => $user]);
+            return MessageService::success('Autenticado com sucesso.', ['user' => BuildOwnUserPayloadAction::execute($user)]);
         } catch (\Throwable $th) {
             DB::rollBack();
 
@@ -48,7 +49,7 @@ class AuthController extends Controller
             return MessageService::success('Nenhuma sessão ativa.');
         }
 
-        return MessageService::success('Sessão ativa.', ['user' => $user]);
+        return MessageService::success('Sessão ativa.', ['user' => BuildOwnUserPayloadAction::execute($user)]);
     }
 
     /**
