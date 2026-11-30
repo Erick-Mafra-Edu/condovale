@@ -443,7 +443,7 @@ function closeOccupancyDetail() { selectedOccupancy.value = null }
       <aside v-if="showNotifications" class="notifications-popover glass"><div class="popover-head"><strong>Comunicados</strong><button aria-label="Fechar notificações" @click="showNotifications = false">×</button></div><div class="notifications-list"><div v-if="!publishedNotices.length" class="empty-row">Nenhum comunicado novo.</div><button v-for="notice in publishedNotices" :key="notice.id" class="notification-item" @click="active = 'Comunicados'; showNotifications = false"><SvgIcon name="message" /><span><strong>{{ notice.title }}</strong><small>{{ noticeMeta(notice.publishedAt, notice.status) }}</small></span></button></div></aside>
 
       <div class="page-wrap">
-        <section class="page-heading">
+        <section v-if="active === 'Início'" class="page-heading">
           <div><div class="eyebrow">{{ roleLabel }} · Residencial Vale Verde</div><h1>Olá, {{ residentName }}!</h1><p>Veja o que está acontecendo no seu condomínio hoje.</p></div>
           <button v-if="!apiMode && hasAccess('view-notices')" class="primary-button" @click="active = 'Comunicados'"><SvgIcon name="message" />Ver comunicados</button>
         </section>
@@ -477,7 +477,7 @@ function closeOccupancyDetail() { selectedOccupancy.value = null }
         <ReservationPage v-else-if="active === 'Reservas'" :areas="areas" :reservations="reservations" :resident-id="resident?.id" :can-manage="hasAccess('manage-reservations') || hasAccess('approve-or-reject-reservation')" :can-request="hasAccess('request-reservation')" :can-cancel-own="hasAccess('cancel-own-reservation')" :can-cancel-admin="hasAccess('manage-reservations')" :total="reservationsTotal" :loading="reservationsLoading" :error="reservationsError?.message" :on-load="reloadReservations" @reservation-created="afterReservationMutation" @reservation-cancelled="afterReservationMutation" @open-details="openDetail('reservation', $event)" />
         <OccupancyPage v-else-if="active === 'Moradores e unidades' && hasAccess('link-residents-to-units')" :occupancies="occupancies" :selected-occupancy="selectedOccupancy" :users="users" :units="units" :loading="occupanciesLoading" :error="occupanciesError" @refresh="loadOccupancies" @create="createOccupancy" @delete="finishOccupancy" @open-detail="openOccupancyDetail" @close-detail="closeOccupancyDetail" />
         <div v-else>
-          <section class="section-intro"><div class="section-icon"><SvgIcon :name="active === 'Reservas' ? 'calendar' : active === 'Ocorrências' ? 'alert' : 'message'" /></div><div><h2>{{ active }}</h2><p>{{ active === 'Reservas' ? 'Agende e acompanhe os espaços do condomínio.' : active === 'Ocorrências' ? 'Registre solicitações e acompanhe cada atendimento.' : 'Informação importante para viver melhor em comunidade.' }}</p></div><button v-if="active === 'Ocorrências' && (canCreateOccurrence || canOpenForResident)" class="primary-button" @click="openOccurrenceForm">Nova ocorrência</button></section>
+          <section v-if="active !== 'Comunicados'" class="section-intro"><div class="section-icon"><SvgIcon :name="active === 'Reservas' ? 'calendar' : active === 'Ocorrências' ? 'alert' : 'message'" /></div><div><h2>{{ active }}</h2><p>{{ active === 'Reservas' ? 'Agende e acompanhe os espaços do condomínio.' : active === 'Ocorrências' ? 'Registre solicitações e acompanhe cada atendimento.' : 'Informação importante para viver melhor em comunidade.' }}</p></div><button v-if="active === 'Ocorrências' && (canCreateOccurrence || canOpenForResident)" class="primary-button" @click="openOccurrenceForm">Nova ocorrência</button></section>
           <NoticePage v-if="active === 'Comunicados'" :notices="notices" :total="noticesTotal" :loading="noticesLoading" :error="noticesError?.message" :can-publish="hasAccess('publish-notices')" :on-load="loadNotices" :on-create="createManagedNotice" :on-update="updateManagedNotice" :on-remove="removeManagedNotice" :on-publish="publishManagedNotice" />
           <article class="panel detail-panel" v-else><div v-if="!sortedOccurrences.length" class="empty-row">Nenhuma ocorrência registrada.</div><button v-for="item in sortedOccurrences" :key="item.id" class="detail-row interactive-row" @click="openOccurrenceDetail(item.id)"><span class="row-icon large"><SvgIcon name="alert" /></span><span><strong>{{ item.title }}</strong><small>{{ item.category }} · {{ formatDateTime(item.createdAt) }}</small></span><em :class="occurrenceTone(item.status)">{{ occurrenceLabel(item.status) }}</em><span class="arrow"></span></button></article>
         </div>
@@ -532,14 +532,14 @@ function closeOccupancyDetail() { selectedOccupancy.value = null }
 /* O modal é a superfície elevada; seu conteúdo não cria novos cards de vidro. */
 .modal-backdrop{background:rgba(16,42,67,.24)}.modal.glass{background:rgba(252,254,255,.9);border-color:rgba(255,255,255,.88);box-shadow:0 24px 64px rgba(16,42,67,.2),inset 0 1px 0 rgba(255,255,255,.92);}.detail-list{gap:0;margin-top:20px;border-top:1px solid rgba(100,116,139,.16)}.detail-list div{background:transparent;padding:15px 0;border-radius:0;border-bottom:1px solid rgba(100,116,139,.16)}.detail-list div:nth-child(odd):not(.full){padding-right:16px}.detail-list div:nth-child(even):not(.full){padding-left:16px;border-left:1px solid rgba(100,116,139,.16)}.detail-list .full{padding-bottom:16px}.detail-list dt{color:#64748b}.detail-list dd{color:#102a43}.detail-list em{display:inline-flex}
 @media(max-width:900px){.detail-list div:nth-child(even):not(.full){padding-left:0;border-left:0}.detail-list div:nth-child(odd):not(.full){padding-right:0}}
-[data-theme="dark"] .modal-backdrop{background:rgba(2,19,31,.56)}[data-theme="dark"] .modal.glass{background:rgba(12,31,45,.88);border-color:rgba(181,235,239,.18);box-shadow:0 24px 64px rgba(0,0,0,.38),inset 0 1px 0 rgba(225,251,252,.14)}[data-theme="dark"] .modal.glass::before{opacity:.38}[data-theme="dark"] .detail-list{border-color:rgba(221,246,247,.16)}[data-theme="dark"] .detail-list div{border-color:rgba(221,246,247,.14)}[data-theme="dark"] .detail-list div:nth-child(even):not(.full){border-left-color:rgba(221,246,247,.14)}[data-theme="dark"] .detail-list dt{color:#b7c9d7}[data-theme="dark"] .detail-list dd{color:#f6fbfc}
+[data-theme="dark"] .modal-backdrop{background:rgba(2,19,31,.56)}[data-theme="dark"] .modal.glass{background:var(--glass);border-color:var(--line);box-shadow:0 12px 32px rgba(0,0,0,.2)}[data-theme="dark"] .modal.glass::before{opacity:.38}[data-theme="dark"] .detail-list{border-color:rgba(221,246,247,.16)}[data-theme="dark"] .detail-list div{border-color:rgba(221,246,247,.14)}[data-theme="dark"] .detail-list div:nth-child(even):not(.full){border-left-color:rgba(221,246,247,.14)}[data-theme="dark"] .detail-list dt{color:#b7c9d7}[data-theme="dark"] .detail-list dd{color:#f6fbfc}
 
 /* Navegação é vidro contextual: sem preenchimento em gradiente fixo. */
 .topbar.glass{background:rgba(249,254,254,.72)}
 .topbar.compact{background:rgba(249,254,254,.8)}
 @media(max-width:900px){.mobile-nav.glass{background:rgba(248,254,254,.58)}}
-[data-theme="dark"] .topbar.glass{background:rgba(12,31,45,.72)}[data-theme="dark"] .topbar.compact{background:rgba(12,31,45,.8)}
-@media(max-width:900px){[data-theme="dark"] .mobile-nav.glass{background:rgba(10,33,47,.64)}}
+[data-theme="dark"] .topbar.glass{background:var(--glass)}[data-theme="dark"] .topbar.compact{background:var(--glass)}
+@media(max-width:900px){[data-theme="dark"] .mobile-nav.glass{background:var(--glass)}}
 
 /* Movimento compartilhado: a navegação desktop recebe a mesma resposta física do mobile. */
 @media(min-width:901px){
@@ -569,23 +569,24 @@ function closeOccupancyDetail() { selectedOccupancy.value = null }
 /* CondoVale theme tokens and shared primitives. */
 :root {
   color-scheme: light;
-  --bg: #f3fafb;
+  --bg: #f4fbfa;
   --surface: #ffffff;
-  --surface-raised: #eaf5f7;
+  --surface-raised: #e6fffa;
+  --login-background: #e6fffa;
   --input: #ffffff;
-  --navy: #102a43;
+  --navy: #0f172a;
   --neutral: #64748b;
-  --line: #d6e6ea;
-  --primary: #008c9e;
-  --secondary: #00afc1;
+  --line: #d8e7e6;
+  --primary: #0a7b7b;
+  --secondary: #06b6b4;
   --deep: #006a78;
-  --soft: #e6f8f9;
-  --sidebar: #092f38;
-  --glass: rgba(255,255,255,.74);
-  --glass-border: rgba(255,255,255,.86);
-  --hover: #eaf5f7;
-  --selected: #d9f3f4;
-  --focus: rgba(0,175,193,.28);
+  --soft: #e6fffa;
+  --sidebar: #0f172a;
+  --glass: rgba(255,255,255,.90);
+  --glass-border: var(--line);
+  --hover: #f1f8f7;
+  --selected: #e6fffa;
+  --focus: rgba(6,182,180,.28);
   --danger-bg: #fff1f2;
   --danger-text: #b4232c;
   --success-bg: #eaf8ef;
@@ -596,6 +597,7 @@ function closeOccupancyDetail() { selectedOccupancy.value = null }
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #061f29;
+  --login-background: var(--bg);
   --surface: #103844;
   --surface-raised: #164653;
   --input: #092b36;
@@ -607,8 +609,8 @@ function closeOccupancyDetail() { selectedOccupancy.value = null }
   --deep: #8de9e5;
   --soft: #123b4a;
   --sidebar: #061923;
-  --glass: rgba(10,33,47,.72);
-  --glass-border: rgba(181,235,239,.18);
+  --glass: rgba(16,56,68,.90);
+  --glass-border: var(--line);
   --hover: #164653;
   --selected: #1b5864;
   --focus: rgba(86,216,223,.32);
@@ -622,11 +624,11 @@ function closeOccupancyDetail() { selectedOccupancy.value = null }
 body { background: var(--bg); color: var(--navy); font-family: 'Inter','Plus Jakarta Sans',Arial,sans-serif; letter-spacing: -.005em; }
 .main-content { background: var(--bg); }
 .sidebar { background: var(--sidebar); color: #e6fffa; }
-.glass { background: var(--glass); border-color: var(--glass-border); box-shadow: 0 12px 30px rgba(16,42,67,.10), 0 2px 8px rgba(0,106,120,.06), inset 0 1px 0 rgba(255,255,255,.18); backdrop-filter: blur(10px); }
-.glass::before { background: linear-gradient(120deg, rgba(255,255,255,.24), transparent 44%); }
-.glass::after { background: linear-gradient(135deg, rgba(255,255,255,.12), transparent 55%); }
-.panel, .stat-card { background: var(--surface); border-color: var(--line); color: var(--navy); box-shadow: 0 6px 18px rgba(16,42,67,.055); }
-.panel:hover, .stat-card:hover { box-shadow: 0 10px 24px rgba(16,42,67,.10); }
+.glass { background: var(--glass); border-color: var(--glass-border); box-shadow: 0 4px 12px rgba(15,23,42,.05); backdrop-filter: blur(6px); }
+.glass::before { background: linear-gradient(120deg, rgba(255,255,255,.06), transparent 44%); }
+.glass::after { display: none; }
+.panel, .stat-card { background: var(--surface); border-color: var(--line); color: var(--navy); box-shadow: 0 2px 8px rgba(15,23,42,.035); }
+.panel:hover, .stat-card:hover { box-shadow: 0 4px 12px rgba(15,23,42,.06); }
 .search, .users-search, .modal input, .modal select, .modal textarea { background: var(--input); color: var(--navy); border-color: var(--line); }
 .search input, .modal input::placeholder, .modal textarea::placeholder { color: var(--neutral); }
 .search:focus-within, .modal input:focus, .modal select:focus, .modal textarea:focus, select:focus, textarea:focus { outline: 3px solid var(--focus); border-color: var(--secondary); }
@@ -642,7 +644,7 @@ body { background: var(--bg); color: var(--navy); font-family: 'Inter','Plus Jak
 .danger-action { background: var(--danger-bg); border-color: var(--danger-text); color: var(--danger-text); }
 .danger-action:hover { filter: brightness(1.08); }
 .modal-backdrop { background: rgba(2,19,31,.56); backdrop-filter: blur(4px); }
-.modal, .modal.glass { background: var(--surface); border-color: var(--line); color: var(--navy); box-shadow: 0 24px 60px rgba(0,0,0,.30); }
+.modal, .modal.glass { background: var(--glass); border-color: var(--line); color: var(--navy); box-shadow: 0 12px 32px rgba(0,0,0,.18); }
 .topbar.glass, .topbar.compact, .mobile-nav.glass, .notifications-popover { background: var(--glass); }
 .theme-toggle { background: var(--surface-raised); border-color: var(--line); color: var(--navy); }
 .theme-toggle:hover { background: var(--hover); color: var(--primary); }

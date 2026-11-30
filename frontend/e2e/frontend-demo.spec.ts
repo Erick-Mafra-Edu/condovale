@@ -18,6 +18,7 @@ test('apresentação completa do CondoVale por perfil', async ({ page }) => {
 
   await test.step('Morador: login, tema, cadastro e notificações', async () => {
     await login('Morador')
+    await expect(page.locator('.page-heading')).toBeVisible()
     await click(button('Ativar modo escuro'))
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await click(button('Ativar modo claro'))
@@ -25,6 +26,7 @@ test('apresentação completa do CondoVale por perfil', async ({ page }) => {
     await fill(page.getByRole('searchbox', { name: 'Buscar no CondoVale', exact: true }), 'comunicados')
     await page.getByRole('searchbox', { name: 'Buscar no CondoVale', exact: true }).press('Escape')
     await nav('Meu cadastro')
+    await expect(page.locator('.page-heading')).toHaveCount(0)
     await fill(page.getByLabel('Nome completo'), 'Morador demonstração')
     await click(button('Salvar alterações'))
     await expect(page.getByRole('status')).toHaveText('Cadastro atualizado com sucesso.')
@@ -77,6 +79,7 @@ test('apresentação completa do CondoVale por perfil', async ({ page }) => {
     await click(page.getByRole('tab', { name: /^Canceladas/ }))
     await expect(page.locator('.reservation-card').filter({ hasText: 'Dia inteiro' })).toBeVisible()
     await nav('Comunicados')
+    await expect(page.getByRole('heading', { name: 'Comunicados', exact: true })).toHaveCount(1)
     await expect(page.locator('.notice-row').first()).toBeVisible()
     await click(button('Sair'))
   })

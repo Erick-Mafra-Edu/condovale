@@ -64,5 +64,5 @@ function formatDate(value: string | null) { return value ? new Intl.DateTimeForm
 </template>
 
 <style scoped>
-.notice-row{align-items:flex-start}.notice-row p{margin:7px 0;color:var(--neutral);line-height:1.5}.notice-row small{display:block;margin-top:4px;color:var(--neutral)}.notice-actions,.notice-tabs,.notice-pagination{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.notice-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:8px;padding:8px 14px;cursor:pointer}.notice-tabs button[aria-current=true]{background:var(--selected);border-color:var(--primary)}.notice-pagination{justify-content:center}
+.notice-row{align-items:flex-start}.notice-row p{margin:7px 0;color:var(--neutral);line-height:1.5}.notice-row small{display:block;margin-top:4px;color:var(--neutral)}.notice-actions,.notice-tabs,.notice-pagination{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.notice-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--navy);border-radius:8px;padding:12px 20px;min-height:44px;cursor:pointer}.notice-tabs button[aria-current=true]{background:var(--selected);border-color:var(--primary)}.notice-pagination{justify-content:center}
 </style>
