@@ -20,6 +20,9 @@ export default defineConfig({
     // On Windows the Edge that ships with the system; elsewhere the Chromium
     // installed by "npx playwright install chromium".
     channel: process.env.E2E_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : undefined),
+    // E2E_SLOWMO=400 waits 400 ms before each action, so a recording or a
+    // live run can be followed by eye; unset, the suite runs at full speed.
+    launchOptions: { slowMo: Number(process.env.E2E_SLOWMO ?? 0) },
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     viewport: { width: 1366, height: 820 },
