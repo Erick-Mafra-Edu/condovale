@@ -5,9 +5,13 @@
     "dev": "nuxt dev",
     "build": "nuxt build",
     "typecheck": "nuxt typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "demo:e2e": "playwright test --headed",
+    "e2e:report": "playwright show-report"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/html2pdf.js": "^0.10.0",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "4.1.11",

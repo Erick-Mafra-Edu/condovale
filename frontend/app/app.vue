@@ -675,4 +675,5 @@ body { background: var(--bg); color: var(--navy); font-family: 'Inter','Plus Jak
   .mobile-nav button { min-height:56px; }
   .mobile-nav button.selected .mobile-nav-label { position:static; width:auto; height:auto; padding:0; margin:0; overflow:visible; clip:auto; white-space:nowrap; border:0; font-size:9px; line-height:1.1; }
 }
+.modal{max-height:calc(100dvh - 40px);overflow-y:auto}
 </style>
