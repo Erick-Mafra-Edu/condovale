@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.5.0...v1.5.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **frontend:** align demo cursor with actual pointer clicks ([b3b201b](https://github.com/Erick-Mafra-Edu/condovale/commit/b3b201be49efdb03b266c91d2515a08a88fd4786))
+
 ## [1.5.0](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.4.0...v1.5.0) (2026-11-27)
 
 
