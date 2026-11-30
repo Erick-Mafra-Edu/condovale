@@ -39,7 +39,10 @@ class FrontendPermissionParityTest extends TestCase
      */
     private const DIVERGENCIAS_POR_PAPEL = [
         // O card de encaminhamento deu ao síndico a análise e o encaminhamento,
-        // e o frontend ainda não os deu a ele.
+        // e o frontend ainda não os deu a ele. No modo API isso já não esconde
+        // os botões: a sessão leva as permissões efetivas e a interface as
+        // prefere à própria matriz (SessionPermissionsTest). A cópia do
+        // frontend ainda vale no modo de demonstração, por isso continua aqui.
         //
         // As divergências anteriores — update-own-profile nos quatro perfis,
         // manage-users e os casos de uso de abertura, tipos e baixa — foram

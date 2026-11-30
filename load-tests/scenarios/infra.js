@@ -1,5 +1,5 @@
 import http from 'k6/http'
-import { check, fail } from 'k6'
+import { check, fail, sleep } from 'k6'
 import { Counter, Trend } from 'k6/metrics'
 
 const base = __ENV.BASE_URL
@@ -7,13 +7,17 @@ if (!base) fail('BASE_URL is required')
 if (!__ENV.BENCHMARK_PASSWORD) fail('BENCHMARK_PASSWORD is required')
 const kind = __ENV.K6_SCENARIO || 'smoke'
 const rate = Number(__ENV.K6_RATE || 5)
-const duration = __ENV.K6_DURATION || '20s'
-const vus = Number(__ENV.K6_VUS || 2)
+// BENCH_*, not K6_*: k6 reads K6_VUS and K6_DURATION as its own options and,
+// coming from the environment, they replace the scenarios below with N fixed VUs.
+const duration = __ENV.BENCH_DURATION || '20s'
+const vus = Number(__ENV.BENCH_VUS || 2)
 const weights = [40, 25, 15, 10, 10]
 const configured = (__ENV.K6_WEIGHTS || weights.join(',')).split(',').map(Number)
 if (configured.length !== 5 || configured.some(x => !Number.isInteger(x) || x < 0) || configured.reduce((a, b) => a + b, 0) !== 100) fail('K6_WEIGHTS must contain five nonnegative percentages summing to 100')
 const preAllocatedVUs = Number(__ENV.K6_PREALLOCATED_VUS || 20)
 const maxVUs = Number(__ENV.K6_MAX_VUS || 80)
+const rampUp = __ENV.K6_RAMP_UP || '30s'
+const thinkTime = Number(__ENV.K6_THINK_TIME || 1)
 const stages = kind === 'baseline'
   ? [5, 10, 20, 40].flatMap(target => [{ target, duration: '1s' }, { target, duration: '5m' }])
   : kind === 'short-baseline'
@@ -25,15 +29,25 @@ const stages = kind === 'baseline'
       : [{ target: rate, duration }]
 
 export const options = {
+  // Each VU logs in once and keeps that session. By default k6 empties the
+  // cookie jar after every iteration, so only the first iteration of each VU
+  // was authenticated and every later request answered 401.
+  noCookiesReset: true,
   scenarios: kind === 'smoke'
     ? { smoke: { executor: 'constant-vus', vus, duration } }
-    : { [kind]: { executor: 'ramping-arrival-rate', startRate: rate, timeUnit: '1s', preAllocatedVUs, maxVUs, stages } },
+    // N simultaneous users: they arrive during the ramp-up, each one logging in
+    // once, and then all of them stay active for the whole duration. Arriving
+    // at once would turn the start into N password hashes at the same instant.
+    : kind === 'users'
+      ? { users: { executor: 'ramping-vus', startVUs: 0, stages: [{ target: vus, duration: rampUp }, { target: vus, duration }], gracefulRampDown: '10s' } }
+      : { [kind]: { executor: 'ramping-arrival-rate', startRate: rate, timeUnit: '1s', preAllocatedVUs, maxVUs, stages } },
   thresholds: {
     http_req_failed: [{ threshold: 'rate<0.01', abortOnFail: kind === 'stress', delayAbortEval: '30s' }],
     'http_req_duration{operation:read}': [{ threshold: 'p(95)<800', abortOnFail: kind === 'stress', delayAbortEval: '30s' }],
     checks: ['rate>0.99'],
     ...(kind === 'smoke' ? {} : {
-      dropped_iterations: ['count<1'],
+      // Only an arrival-rate executor drops iterations.
+      ...(kind === 'users' ? {} : { dropped_iterations: ['count<1'] }),
       'operation_latency{operation:occurrence-read}': ['p(95)<800'],
       'operation_latency{operation:reservation-read}': ['p(95)<800'],
       ...(kind === 'soak' ? {} : { 'operation_latency{operation:occurrence-write}': ['p(95)<1500'] }),
@@ -95,7 +109,9 @@ function occurrence() {
 
 function reservation() {
   if (kind !== 'smoke' && kind !== 'soak' && __ITER % 5 === 0) {
-    const day = new Date(Date.UTC(2030, 0, 1) + (__VU * 10000 + __ITER) * 86400000).toISOString().slice(0, 10)
+    // One distinct day per VU and iteration, so writes never conflict. 5000 days
+    // per VU keeps 400 VUs below year 9999, the last date MySQL stores.
+    const day = new Date(Date.UTC(2030, 0, 1) + (__VU * 5000 + __ITER) * 86400000).toISOString().slice(0, 10)
     const created = request('POST', '/api/reservations', { common_area_id: 1, date: day, start_time: '10:00', end_time: '12:00' }, 'reservation-write')
     if (created.status === 201) {
       const id = created.json('data.id')
@@ -126,6 +142,8 @@ export default function () {
   else if (pick < cumulative[2]) reservation()
   else if (pick < cumulative[3]) authentication()
   else profile()
+  // A person reads the screen before the next action.
+  if (kind === 'users') sleep(thinkTime)
 }
 
 export function setup() {

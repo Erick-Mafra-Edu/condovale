@@ -4,9 +4,13 @@ namespace App\Http\Actions;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionNamedType;
 
 class HandlePaginationAction
 {
@@ -163,14 +167,73 @@ class HandlePaginationAction
                     continue;
                 }
 
-                $relationName = explode(':', explode('.', $relation)[0])[0];
-
-                if (method_exists($model, $relationName)) {
+                if (self::isRelationChain($model, $relation)) {
                     $response->with($relation);
                 }
             }
         }
 
         return $response;
+    }
+
+    /**
+     * Every step of `unit.occupancies:id,started_at` must be a relation of the
+     * model reached by the step before it.
+     */
+    private static function isRelationChain(Model $model, string $relation): bool
+    {
+        $current = $model;
+
+        foreach (explode('.', $relation) as $segment) {
+            $requested = explode(':', $segment)[0];
+            $declared = self::relationMethods($current);
+            $index = array_search($requested, $declared, true);
+
+            if ($index === false) {
+                return false;
+            }
+
+            // The name comes from the model's own list, never from the
+            // request. Calling a relation method builds the relation object;
+            // it runs no query and changes nothing.
+            $name = $declared[$index];
+            $current = $current->{$name}()->getRelated();
+        }
+
+        return true;
+    }
+
+    /**
+     * The public methods of the model that declare a relation as their return
+     * type. method_exists() alone accepted any public method: `relations=delete`
+     * reached the eager loader, which called it and answered 500.
+     *
+     * The list is read from the class, with no input from the request, so a
+     * requested name is only ever compared with it.
+     *
+     * @var array<class-string, list<string>>
+     */
+    private static array $relationMethods = [];
+
+    /**
+     * @return list<string>
+     */
+    private static function relationMethods(Model $model): array
+    {
+        return self::$relationMethods[$model::class] ??= array_values(array_map(
+            static fn (ReflectionMethod $method) => $method->getName(),
+            array_filter(
+                (new ReflectionClass($model))->getMethods(ReflectionMethod::IS_PUBLIC),
+                static function (ReflectionMethod $method): bool {
+                    $type = $method->getReturnType();
+
+                    return ! $method->isStatic()
+                        && $method->getNumberOfRequiredParameters() === 0
+                        && $type instanceof ReflectionNamedType
+                        && ! $type->isBuiltin()
+                        && is_a($type->getName(), Relation::class, true);
+                },
+            ),
+        ));
     }
 }

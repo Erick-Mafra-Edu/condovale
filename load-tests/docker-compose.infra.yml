@@ -40,6 +40,7 @@ services:
       LOG_CHANNEL: stderr
       LOG_LEVEL: warning
       DEPLOY_ENABLED: "false"
+      APACHE_KEEPALIVE: ${APACHE_KEEPALIVE:-On}
     depends_on:
       mysql:
         condition: service_healthy
@@ -64,8 +65,10 @@ services:
       BENCHMARK_PASSWORD: ${BENCHMARK_PASSWORD:?run_with_load_tests_run_py}
       K6_SCENARIO: ${K6_SCENARIO:-smoke}
       K6_RATE: ${K6_RATE:-5}
-      K6_DURATION: ${K6_DURATION:-20s}
-      K6_VUS: ${K6_VUS:-2}
+      # Not K6_DURATION/K6_VUS inside the container: k6 takes those as its own
+      # options and runs N fixed VUs instead of the script's scenarios.
+      BENCH_DURATION: ${K6_DURATION:-20s}
+      BENCH_VUS: ${K6_VUS:-2}
       K6_PREALLOCATED_VUS: ${K6_PREALLOCATED_VUS:-20}
       K6_MAX_VUS: ${K6_MAX_VUS:-80}
       BENCHMARK_USERS: ${BENCHMARK_USERS:-100}

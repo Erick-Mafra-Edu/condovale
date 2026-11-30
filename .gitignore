@@ -24,6 +24,12 @@
 /frontend/yarn-error.log*
 /frontend/pnpm-debug.log*
 
+# Testes E2E: dependências, banco descartável, vídeos e relatórios
+/e2e/node_modules/
+/e2e/.data/
+/e2e/test-results/
+/e2e/playwright-report/
+
 # Artefatos temporários de validação visual local
 /frontend/.tmp-*
 /frontend/*-liquid-glass.png

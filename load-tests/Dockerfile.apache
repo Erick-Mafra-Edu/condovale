@@ -17,6 +17,6 @@ RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/fra
     && composer dump-autoload --optimize && php artisan package:discover --ansi \
     && mkdir -p /tmp/apache2 \
     && chown -R www-data:www-data storage bootstrap/cache /tmp/apache2
-ENV APACHE_RUN_DIR=/tmp/apache2 APACHE_LOCK_DIR=/tmp/apache2 APACHE_LOG_DIR=/tmp APACHE_PID_FILE=/tmp/apache2.pid
+ENV APACHE_RUN_DIR=/tmp/apache2 APACHE_LOCK_DIR=/tmp/apache2 APACHE_LOG_DIR=/tmp APACHE_PID_FILE=/tmp/apache2.pid APACHE_KEEPALIVE=On
 USER www-data
 EXPOSE 8080
