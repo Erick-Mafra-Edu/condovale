@@ -657,4 +657,5 @@ body{font-family:'Inter','Plus Jakarta Sans',Arial,sans-serif;letter-spacing:-.0
 [data-theme="dark"] .stat-head i.red,[data-theme="dark"] .stat-card small.red,[data-theme="dark"] .red{color:#ffabb2}
 [data-theme="dark"] .stat-head i.blue,[data-theme="dark"] .stat-card small.blue,[data-theme="dark"] .blue{color:#93caff}
 [data-theme="dark"] .stat-head i.orange,[data-theme="dark"] .stat-card small.orange{color:#ffd879}
+.modal{max-height:calc(100dvh - 40px);overflow-y:auto}
 </style>
