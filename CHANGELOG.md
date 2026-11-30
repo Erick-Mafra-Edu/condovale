@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.0](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.5.2...v1.6.0) (2026-11-30)
+
+
+### Features
+
+* **frontend:** redesenha tela de login do CondoVale ([434b7d1](https://github.com/Erick-Mafra-Edu/condovale/commit/434b7d11ff31ee949851be43f802ca2f60e1a798))
+* **frontend:** redesign CondoVale login screen ([1373eb4](https://github.com/Erick-Mafra-Edu/condovale/commit/1373eb43b4be4206b6b3aa438d133d5e9a3bf358))
+
+
+### Bug Fixes
+
+* **frontend:** keep theme handling centralized ([a75af7e](https://github.com/Erick-Mafra-Edu/condovale/commit/a75af7ebd51bb32ca5b002a63b37f10708f3dd8a))
+
 ## [1.5.2](https://github.com/Erick-Mafra-Edu/condovale/compare/v1.5.1...v1.5.2) (2026-11-30)
 
 
